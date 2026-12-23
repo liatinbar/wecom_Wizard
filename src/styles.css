@@ -71,12 +71,16 @@ ul.checks li.skip::before{content:"–";color:var(--muted);background:var(--soft
 .dx p:last-child{margin:0}
 .dx ul.checks{margin:0 0 12px;font-size:15px}
 .dx ul.checks li{margin-bottom:8px}
-.demo{margin-top:16px;color:#fff;font-size:14px;text-align:center;opacity:.92}
-.demo select{font:inherit;font-size:14px;border:0;border-radius:8px;padding:4px 8px;margin:0 4px;color:var(--navy)}
+/* Demo panel: quiet, under the card, so it reads as a tool and not as part of the wizard */
+.demo{margin-top:24px;padding:16px;border-radius:16px;background:rgba(31,46,59,.16);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:14px}
+.demo-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.demo-tag{font-size:12px;font-weight:700;line-height:1;padding:6px 10px;border-radius:999px;background:#fff;color:var(--red-d)}
+.demo label{font-weight:500}
+.demo select{display:block;width:100%;appearance:none;-webkit-appearance:none;font:inherit;font-size:16px;font-weight:500;color:var(--navy);min-height:44px;padding:8px 16px 8px 40px;border:0;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F2E3B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat left 14px center/16px;cursor:pointer}
+.demo-hint{margin:8px 0 0;font-size:13px;opacity:.88}
 
 @media(max-width:480px){main{padding:24px}h1{font-size:26px}.logo{height:64px}}
 @media(max-width:340px){main{padding:24px 16px}}
 @media(prefers-reduced-motion:reduce){.opt{transition:none}.opt:active{transform:none}ul.checks li.run::before{animation:none}}
-.demo span{display:inline-block;white-space:nowrap;margin:0 8px}
 /* The summary text stays in the page for copying, but the diagnosis card already shows it */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-wrap}
