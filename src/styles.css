@@ -1,0 +1,82 @@
+/* Copied from the live customer guide (we-com.co.il/guide). Spacing: 8px grid (8, 16, 24, 32). */
+:root{--red:#FF3D00;--red-d:#C93000;--navy:#1F2E3B;--muted:#5C6670;--line:#DFE2E5;--soft:#F4F5F6;--ok:#1E7E34}
+*{box-sizing:border-box}
+body{margin:0;background:var(--red);color:var(--navy);font:400 17px/1.5 Rubik,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:512px;margin:0 auto;padding:32px 16px 24px;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center}
+header{display:flex;justify-content:center;margin-bottom:24px}
+.logo{height:72px;width:auto;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+main{background:#fff;border-radius:20px;box-shadow:0 8px 32px rgba(80,20,0,.16);padding:32px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.01em;font-weight:700;margin:0 0 16px;outline:none;text-align:center;text-wrap:balance}
+p{margin:0 0 16px}
+.short h1{margin-bottom:8px}
+.short p{text-align:center;color:var(--muted);text-wrap:balance}
+.opts{display:grid;gap:8px;margin-top:24px}
+.opts:empty{display:none}
+.ask+.opts{margin-top:16px}
+.opt{display:block;width:100%;text-align:right;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;min-height:56px;font-weight:500;line-height:1.4;color:var(--navy);text-decoration:none;transition:background .15s,border-color .15s,transform .1s ease-out}
+.opt:active{background:#ECEEF0;transform:scale(.98)}
+.opt:disabled{opacity:.6;cursor:default}
+.opt.rich{display:grid;grid-template-columns:24px 1fr;column-gap:16px;align-items:start;padding:16px}
+.opt svg{width:24px;height:24px;display:block}
+.opt strong{display:block;font-weight:700}
+.opt small{display:block;font-size:15px;font-weight:400;color:var(--muted);margin-top:4px}
+.opt.main{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:19px;text-align:center}
+.opt.main:active{background:#E63700}
+.opts:has(.main) .opt{text-align:center}
+@media(hover:hover){.opt:hover{background:var(--soft);border-color:#C9CDD2}.opt.main:hover{background:#E63700;border-color:#E63700}#back:hover{text-decoration:underline;text-underline-offset:4px}}
+:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+h1:focus-visible{outline:none}
+ol,ul{list-style:none;margin:0 0 24px;padding:0;counter-reset:n}
+li{position:relative;padding-inline-start:22px;margin-bottom:6px;line-height:1.4}
+li:last-child{margin-bottom:0}
+li::before{position:absolute;inset-inline-start:0;top:0;font-weight:700;color:var(--red-d)}
+ol>li{counter-increment:n}
+ol>li::before{content:counter(n)}
+ul>li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);top:.7em;margin-top:-4px;inset-inline-start:0}
+b{font-weight:700}
+[dir=ltr],.nw{white-space:nowrap}
+.note,pre{background:var(--soft);border-radius:12px;padding:16px;margin:0 0 24px}
+pre{white-space:pre-wrap;font:inherit}
+.wa{font-size:14px;line-height:1.6;text-align:center;margin:20px 0 0}
+.wa a{display:inline-block;padding:4px 0;font-weight:700;color:inherit;text-decoration:underline;white-space:nowrap}
+.ask{font-size:19px;font-weight:700;margin:0;padding-top:24px;border-top:1px solid var(--line)}
+a{color:var(--red-d);font-weight:500}
+#back{align-self:flex-start;display:flex;align-items:center;gap:8px;margin-top:16px;background:none;border:0;border-radius:8px;min-height:44px;padding:0 8px;font-size:20px;font-weight:400;color:#fff}
+#back svg{width:20px;height:20px;display:block}
+#back[hidden]{visibility:hidden}
+#back:active{opacity:.7}
+#back:focus-visible{outline-color:#fff}
+
+/* New in the wizard: sign-in fields, the check list and the diagnosis card */
+.field{display:grid;gap:8px;margin:0 0 16px}
+.field label{font-weight:500}
+.field input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-height:56px;width:100%;text-align:right;letter-spacing:.04em}
+.err{color:var(--red-d);font-size:15px;font-weight:500;margin:-8px 0 16px}
+ul.checks{margin:0 0 24px}
+ul.checks li{padding-inline-start:32px;margin-bottom:12px;transition:color .2s}
+ul.checks li::before{width:20px;height:20px;border-radius:50%;top:2px;margin:0;display:grid;place-items:center;font-size:13px;line-height:1;color:#fff;background:var(--line)}
+ul.checks li.wait{color:var(--muted)}
+ul.checks li.run{color:var(--navy)}
+ul.checks li.run::before{content:"";background:none;border:2px solid var(--line);border-top-color:var(--red);animation:spin .8s linear infinite}
+ul.checks li.ok::before{content:"✓";background:var(--ok)}
+ul.checks li.bad{font-weight:700}
+ul.checks li.bad::before{content:"✕";background:var(--red-d)}
+ul.checks li.skip{color:var(--muted)}
+ul.checks li.skip::before{content:"–";color:var(--muted);background:var(--soft)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.dx{background:var(--soft);border-radius:12px;padding:16px;margin:0 0 24px}
+.dx h2{font-size:17px;font-weight:700;margin:0 0 12px}
+.dx p{margin:0 0 8px;font-size:15px}
+.dx p:last-child{margin:0}
+.dx ul.checks{margin:0 0 12px;font-size:15px}
+.dx ul.checks li{margin-bottom:8px}
+.demo{margin-top:16px;color:#fff;font-size:14px;text-align:center;opacity:.92}
+.demo select{font:inherit;font-size:14px;border:0;border-radius:8px;padding:4px 8px;margin:0 4px;color:var(--navy)}
+
+@media(max-width:480px){main{padding:24px}h1{font-size:26px}.logo{height:64px}}
+@media(max-width:340px){main{padding:24px 16px}}
+@media(prefers-reduced-motion:reduce){.opt{transition:none}.opt:active{transform:none}ul.checks li.run::before{animation:none}}
+.demo span{display:inline-block;white-space:nowrap;margin:0 8px}
+/* The summary text stays in the page for copying, but the diagnosis card already shows it */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:pre-wrap}

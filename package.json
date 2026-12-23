@@ -1,0 +1,7 @@
+{
+  "name": "wecom-wizard",
+  "private": true,
+  "type": "commonjs",
+  "description": "wecom customer wizard: the self-help guide plus mock checks on the line and a diagnosis",
+  "scripts": { "test": "node --test" }
+}
