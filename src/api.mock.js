@@ -40,16 +40,15 @@
 
     setScenario(key) { if (SCENARIOS[key]) { api.scenario = key; fixed.clear(); } },
 
-    // Sign-in step 1: send a one-time code by SMS, or by email when the line has no signal.
-    async sendCode(number, via) {
-      await wait(500);
+    // Identification by phone number only, no code: the server matches the number to a subscriber in the CRM.
+    // Demo: any 05 number is found, except numbers ending in 0000.
+    async identify(number) {
+      await wait(600);
       if (!/^05\d{8}$/.test(number)) return { ok: false, error: 'bad_number' };
+      if (/0000$/.test(number)) return { ok: false, error: 'not_found' };
       phone = number;
-      return { ok: true, via };
+      return { ok: true, lineId: 'demo-line-1' };
     },
-
-    // Sign-in step 2. Demo code: 1234.
-    async checkCode(code) { await wait(400); return code === '1234'; },
 
     // GET /area/lines/{lineId}/diagnostics
     async diagnostics() {
@@ -57,6 +56,15 @@
       const d = healthy(), s = SCENARIOS[api.scenario];
       if (!(s.fix && fixed.has(s.fix))) s.set(d);
       return d;
+    },
+
+    // Safe fix done by the wizard itself. Only these settings, only switching them on.
+    // Real server: POST /wizard/lines/{lineId}/fix { setting }.
+    async fix(setting) {
+      await wait(700);
+      if (!['dataIL', 'roaming'].includes(setting)) return { ok: false, error: 'not_allowed' };
+      fixed.add(setting);
+      return { ok: true };
     },
 
     // Demo only: the customer fixed the problem in the personal area, so the next check passes.

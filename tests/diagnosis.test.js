@@ -26,7 +26,8 @@ test('a healthy line has no finding for any kind', () => {
 test('internet: data off in Israel', () => {
   const r = diagnose('internet', line({ settings: { dataIL: false } }));
   assert.equal(r.finding.code, 'data_off');
-  assert.equal(r.finding.agent, false);
+  assert.equal(r.finding.mode, 'auto');
+  assert.equal(r.finding.auto.setting, 'dataIL');
 });
 
 test('internet: data used up, and unlimited data never is', () => {
@@ -37,7 +38,7 @@ test('internet: data used up, and unlimited data never is', () => {
 test('the first failing check wins and later checks are not run', () => {
   const r = diagnose('internet', line({ status: 'disconnected', settings: { dataIL: false } }));
   assert.equal(r.finding.code, 'disconnected');
-  assert.equal(r.finding.agent, true);
+  assert.equal(r.finding.mode, 'agent');
   assert.deepEqual(r.checks.map(c => c.run), [true, false, false, false]);
 });
 
@@ -71,4 +72,20 @@ test('eSIM: a line waiting for activation is fine, an active one skips activatio
 
 test('unknown kind throws', () => {
   assert.throws(() => diagnose('nope', line()));
+});
+
+test('fix modes: only free reversible settings are fixed by the wizard', () => {
+  const mode = (kind, over) => diagnose(kind, line(over)).finding.mode;
+  assert.equal(mode('abroad', { settings: { roaming: false } }), 'auto');
+  assert.equal(mode('signal', { settings: { simBlocked: true } }), 'agent');
+  assert.equal(mode('internet', { usage: { data: { used: 40, total: 40 } } }), 'buy');
+  assert.equal(mode('abroad', { usage: { abroad: null } }), 'buy');
+  assert.equal(mode('g5', { has5G: false }), 'buy');
+  assert.equal(mode('signal', { status: 'waiting' }), 'self');
+  assert.equal(mode('signal', { status: 'porting' }), 'wait');
+});
+
+test('no usage figures in any finding text', () => {
+  const r = diagnose('internet', line({ usage: { data: { used: 40, total: 40 } } }));
+  assert.ok(!/\d/.test(r.finding.text));
 });

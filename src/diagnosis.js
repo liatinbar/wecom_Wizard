@@ -45,31 +45,34 @@
     return false;
   }
 
-  const gb = m => `${m.used} מתוך ${m.total} GB`;
-  const toPA = { label: 'לאזור האישי', href: PA };
-
-  // What the customer sees when a check fails.
-  // agent: true = only an agent can fix it. fixDid: goes into "what was done" when the customer fixes it.
+  // What the customer sees when a check fails. The customer is identified by phone number only (no code),
+  // so the wizard may change only safe, free, reversible settings by itself.
+  // mode: auto  = the wizard fixes it (turns a setting on), then checks again
+  //       self  = the customer does it in the personal area, which has its own sign-in
+  //       buy   = costs money: an agent, or the customer in the personal area
+  //       agent = only an agent (also every block: unblocking without verification is unsafe)
+  //       wait  = nothing to fix yet, check again later
+  // No usage figures in any text: the customer is not verified.
   function finding(id, d) {
     switch (id) {
       case 'line':
-        if (d.status === 'waiting') return { check: id, code: 'not_activated', title: 'הקו עוד לא הופעל', text: 'הקו נקנה, אבל עוד לא הופעל. מפעילים אותו באזור האישי: <b>הפעלת SIM</b>.', action: toPA, agent: false, fixDid: 'הפעלת הקו באזור האישי', why: 'הקו לא הופעל' };
-        if (d.status === 'porting' && d.portFailed) return { check: id, code: 'port_failed', title: 'יש בעיה בתהליך הניוד', text: 'הניוד של המספר שלכם ל-wecom לא הושלם. נציג יבדוק ויסדר את זה.', action: null, agent: true, why: 'בעיה בתהליך הניוד' };
-        if (d.status === 'porting') return { check: id, code: 'porting', title: 'הניוד עוד לא הסתיים', text: 'המספר שלכם עדיין עובר ל-wecom. עד שהניוד מסתיים, הקו לא עובד במלואו.', action: null, agent: false, fixDid: 'המתנה לסיום הניוד', why: 'הניוד לא הסתיים' };
-        if (d.status === 'disconnected') return { check: id, code: 'disconnected', title: 'הקו מנותק', text: 'הקו הזה מנותק, ולכן אין בו שירות. נציג יבדוק איתכם מה אפשר לעשות.', action: null, agent: true, why: 'הקו מנותק' };
-        return { check: id, code: 'line_unknown', title: 'הקו לא פעיל', text: 'הקו לא פעיל כרגע. נציג יבדוק את זה איתכם.', action: null, agent: true, why: 'הקו לא פעיל' };
+        if (d.status === 'waiting') return { check: id, code: 'not_activated', mode: 'self', title: 'הקו עוד לא הופעל', text: 'הקו נקנה, אבל עוד לא הופעל. מפעילים אותו באזור האישי: <b>הפעלת SIM</b>.', fixDid: 'הפעלת הקו באזור האישי', why: 'הקו לא הופעל' };
+        if (d.status === 'porting' && d.portFailed) return { check: id, code: 'port_failed', mode: 'agent', title: 'יש בעיה בתהליך הניוד', text: 'הניוד של המספר ל-wecom לא הושלם. נציג יבדוק ויסדר את זה.', why: 'בעיה בתהליך הניוד' };
+        if (d.status === 'porting') return { check: id, code: 'porting', mode: 'wait', title: 'הניוד עוד לא הסתיים', text: 'המספר עדיין עובר ל-wecom. עד שהניוד מסתיים, הקו לא עובד במלואו.', fixDid: 'המתנה לסיום הניוד', why: 'הניוד לא הסתיים' };
+        if (d.status === 'disconnected') return { check: id, code: 'disconnected', mode: 'agent', title: 'הקו מנותק', text: 'הקו הזה מנותק, ולכן אין בו שירות. נציג יבדוק איתכם מה אפשר לעשות.', why: 'הקו מנותק' };
+        return { check: id, code: 'line_unknown', mode: 'agent', title: 'הקו לא פעיל', text: 'הקו לא פעיל כרגע. נציג יבדוק את זה איתכם.', why: 'הקו לא פעיל' };
       case 'block':
-        return { check: id, code: 'blocked', title: 'יש חסימה על הקו', text: 'הסים או המכשיר חסומים. חסמתם בעצמכם, למשל אחרי אובדן? משחררים את החסימה באזור האישי: <b>ניהול הקו</b>. לא חסמתם? פנו לנציג.', action: toPA, agent: false, fixDid: 'שחרור חסימה באזור האישי', why: 'הסים או המכשיר חסומים' };
+        return { check: id, code: 'blocked', mode: 'agent', title: 'יש חסימה על הקו', text: 'הסים או המכשיר חסומים. מטעמי אבטחה אי אפשר לשחרר חסימה מכאן. נציג יאמת את הזהות שלכם וישחרר אותה.', why: 'הסים או המכשיר חסומים' };
       case 'dataIL':
-        return { check: id, code: 'data_off', title: 'הגלישה בארץ כבויה בקו', text: 'האינטרנט לא עובד כי הגלישה בארץ כבויה בהגדרות הקו. מדליקים אותה באזור האישי: <b>ניהול הקו</b>, ואז <b>גלישה בארץ</b>.', action: toPA, agent: false, fixDid: 'הפעלת גלישה בארץ באזור האישי', why: 'הגלישה בארץ כבויה בקו' };
+        return { check: id, code: 'data_off', mode: 'auto', title: 'הגלישה בארץ כבויה בקו', text: 'האינטרנט לא עובד כי הגלישה בארץ כבויה בהגדרות הקו. אפשר להדליק אותה מכאן, עכשיו.', auto: { label: 'להדליק את הגלישה בארץ', setting: 'dataIL', did: 'הדלקת גלישה בארץ (בוצע באשף)' }, why: 'הגלישה בארץ כבויה בקו' };
       case 'data':
-        return { check: id, code: 'data_used', title: 'חבילת הגלישה נוצלה', text: `ניצלתם את כל הגלישה בחבילה החודשית (${gb(d.usage.data)}). מוסיפים גלישה באזור האישי: <b>חבילות ותוספות</b>.`, action: toPA, agent: false, fixDid: 'הוספת גלישה באזור האישי', why: 'חבילת הגלישה נוצלה' };
+        return { check: id, code: 'data_used', mode: 'buy', title: 'חבילת הגלישה נוצלה', text: 'ניצלתם את כל הגלישה בחבילה החודשית. הוספת גלישה כרוכה בתשלום, ולכן היא נעשית מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'הוספת גלישה', why: 'חבילת הגלישה נוצלה' };
       case 'roaming':
-        return { check: id, code: 'roaming_off', title: 'הנדידה בחו״ל כבויה בקו', text: 'בחו״ל הטלפון עובד רק כשהנדידה פתוחה. מדליקים אותה באזור האישי: <b>ניהול הקו</b>, ואז <b>נדידה בחו״ל</b>.', action: toPA, agent: false, fixDid: 'הפעלת נדידה באזור האישי', why: 'הנדידה בחו״ל כבויה בקו' };
+        return { check: id, code: 'roaming_off', mode: 'auto', title: 'הנדידה בחו״ל כבויה בקו', text: 'בחו״ל הטלפון עובד רק כשהנדידה פתוחה. אפשר להדליק אותה מכאן, עכשיו.', auto: { label: 'להדליק את הנדידה', setting: 'roaming', did: 'הדלקת נדידה (בוצע באשף)' }, why: 'הנדידה בחו״ל כבויה בקו' };
       case 'abroad':
-        return { check: id, code: 'no_abroad_pack', title: 'אין חבילת חו״ל פעילה', text: 'לא מצאנו בקו חבילת חו״ל, או שהיא נוצלה. רוכשים חבילת wefly באזור האישי: <b>חבילות ותוספות</b>.', action: toPA, agent: false, fixDid: 'רכישת חבילת חו״ל באזור האישי', why: 'אין חבילת חו״ל פעילה' };
+        return { check: id, code: 'no_abroad_pack', mode: 'buy', title: 'אין חבילת חו״ל פעילה', text: 'לא מצאנו בקו חבילת חו״ל פעילה. חבילת wefly כרוכה בתשלום, ולכן היא נרכשת מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'רכישת חבילת חו״ל', why: 'אין חבילת חו״ל פעילה' };
       case 'g5':
-        return { check: id, code: 'no_5g', title: 'החבילה שלכם לא כוללת 5G', text: 'אפשר להוסיף שדרוג 5G באזור האישי: <b>חבילות ותוספות</b>.', action: toPA, agent: false, fixDid: 'הוספת שדרוג 5G באזור האישי', why: 'החבילה לא כוללת 5G' };
+        return { check: id, code: 'no_5g', mode: 'buy', title: 'החבילה שלכם לא כוללת 5G', text: 'שדרוג ל-5G כרוך בתשלום, ולכן הוא נעשה מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'שדרוג ל-5G', why: 'החבילה לא כוללת 5G' };
     }
     return null;
   }

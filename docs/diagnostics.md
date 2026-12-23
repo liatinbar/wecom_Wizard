@@ -1,6 +1,6 @@
 # Diagnostics contract
 
-The wizard needs one read-only call on the signed-in customer's line, plus the sign-in and case calls that already exist in the personal-area API contract.
+The wizard identifies the line by phone number only (no one-time code), reads its state, may switch on two safe settings, and opens a case for an agent.
 
 Every field below already exists on the personal area's `Line` schema, so the server reads the same data from the CRM and the billing system. Nothing new has to be pulled from the core systems. The only new piece is a small endpoint that returns this subset.
 
@@ -8,15 +8,15 @@ Every field below already exists on the personal area's `Line` schema, so the se
 
 | Wizard function (`src/api.mock.js`) | Server call | Exists in the personal-area contract |
 | --- | --- | --- |
-| `sendCode(number, via)` | `POST /session/start` (SMS, or email when there is no signal) | Yes: `startLogin`, email code per spec 5.1 |
-| `checkCode(code)` | `POST /session` | Yes: `finishLogin` |
-| `diagnostics()` | `GET /area/lines/{lineId}/diagnostics` | **New**: a subset of `GET /area/account` |
+| `identify(number)` | `POST /wizard/lookup` { phone } → { lineId } | **New**: matches the phone number to a subscriber in the CRM |
+| `diagnostics()` | `GET /wizard/lines/{lineId}/diagnostics` | **New**: a subset of `GET /area/account` |
+| `fix(setting)` | `POST /wizard/lines/{lineId}/fix` { setting } | **New**: like `saveSetting`, limited to switching `dataIL` or `roaming` on |
 | `openCase(record)` | `POST /contact` with the diagnosis attached | Yes: `sendContact`, plus a `diagnosis` field |
 | `resolve(check)` | none | Demo only |
 
-## GET /area/lines/{lineId}/diagnostics
+## GET /wizard/lines/{lineId}/diagnostics
 
-Read only. Signed-in customer, own lines only. No personal details in the answer: no name, ID number, address or payment data.
+Read only. No personal details in the answer: no name, ID number, address or payment data. The wizard shows only pass or fail, never usage figures.
 
 ```json
 {
@@ -60,7 +60,16 @@ Read only. Signed-in customer, own lines only. No personal details in the answer
 
 The first failing check is the finding. The rules live in `src/diagnosis.js` and are tested in `tests/diagnosis.test.js`.
 
+## Security: identification without a code
+
+The customer is identified by phone number only. Anyone who types someone else's number reaches that line, so the server must enforce these limits, not the browser:
+
+- **Lookup** answers only "found" with an opaque `lineId` that expires after a few minutes. It never returns a name or account details.
+- **Diagnostics** returns pass or fail fields only. Usage figures are not shown on screen.
+- **Fix** accepts only `dataIL` or `roaming`, and only switching them on. Free and reversible. Anything that costs money or touches a block (unblock SIM or device, buy data, wefly pack, 5G upgrade) is refused and goes to an agent or to the personal area, which has its own verified sign-in.
+- **Rate limits** per phone number and per IP on all three calls, plus bot protection on lookup.
+- **Audit log** of each lookup, check and fix, without personal details.
+
 ## Not covered yet
 
 - Live network state: whether the phone is registered on the network, or has an active data session. That is not in the CRM or the billing system, and probably sits with the host network.
-- Rate limits and audit log. These belong on the server: a limit per phone number and per IP, and a log of each check with no personal details.

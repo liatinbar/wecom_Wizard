@@ -63,19 +63,18 @@ const devices=(title,next)=>({h:title,b:'',o:Object.keys(DEV).map(k=>[DEV[k],nex
 
 // ---- State ----
 let dev=null,tried=[],reason='',hist=[],cur='home',topic='';
-let session=null;   // signed in (mock): {phone}
+let session=null;   // identified (mock): {phone,lineId}
 let pend=null;      // the check in progress: {kind,next}
 let dx=null;        // the last diagnosis: Diagnosis.diagnose()
 let found=[];       // every finding on the way: {title,resolved}
 let caseId='';
-let form={phone:'',code:'',err:''};
+let form={phone:'',err:''};
 let runId=0;
 const $=id=>document.getElementById(id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const mask=n=>n.slice(0,3)+'-XXXX'+n.slice(-3);
 
 // Starts a check on the line. Signs in first when needed. next = the guide screen to go on to.
-const check=(kind,next,x={})=>()=>go(session?'chk':'idp',{...x,pend:{kind,next}});
+const check=(kind,next,x={})=>()=>go(session?'chk':'idn',{...x,pend:{kind,next}});
 
 function field(id,label,ph,val){const ac=id==='phone'?'tel':'one-time-code';
 return `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="tel" inputmode="numeric" autocomplete="${ac}" dir="ltr" placeholder="${ph}" value="${val}"></div>`+(form.err?`<p class="err" role="alert">${form.err}</p>`:'')}
@@ -100,15 +99,17 @@ const S={
 home:()=>({h:'מה מסדרים היום?',b:'<p>נבדוק את הקו שלכם במערכות שלנו, ונמשיך יחד צעד אחרי צעד.</p>',o:[['האינטרנט בטלפון לא עובד','n1',{i:'net',d:'בדיקה בקו, בדיקות מהירות והגדרת APN',topic:'internet'}],['הטלפון לא מתחבר ל-5G',check('g5','g1',{topic:'5g'}),{i:'g5',d:'בדיקה שהחבילה כוללת 5G, והגדרות בטלפון'}],['קיבלתי eSIM ואני רוצה להתקין אותו','e1',{i:'sim',d:'סריקת הקוד, בדיקה בקו והפעלה',topic:'esim'}]]}),
 n1:()=>({h:'יש לכם קליטה?',b:'<p>בודקים בפס העליון של הטלפון, ליד הסוללה.</p>',o:[['יש קליטה, אבל אין אינטרנט',check('internet','n2')],['כתוב "אין שירות" או SOS',check('signal','k1')],['אני בחו״ל',check('abroad','a0')]]}),
 
-// ---- Sign-in (mock) ----
-idp:()=>({h:'נבדוק קודם את הקו שלכם',b:'<p>נבדוק במערכות של wecom שהקו פעיל, שאין עליו חסימה ושהחבילה מתאימה. בשביל זה נשלח לכם קוד חד-פעמי.</p>'+field('phone','מספר הטלפון של הקו','05XXXXXXXX',form.phone)+(pend.kind==='signal'?'<div class="note">אין לכם קליטה, אז SMS לא יגיע. נשלח את הקוד למייל שרשום אצלנו.</div>':''),o:[['שליחת קוד',sendCode,{main:1}],['לדלג על הבדיקה',pend.next,{did:''}]],run:enter}),
-idc:()=>({h:'מזינים את הקוד',b:`<p>שלחנו קוד ${pend.kind==='signal'?'למייל שרשום אצלנו':'ב-SMS למספר <span dir="ltr">'+mask(form.phone)+'</span>'}.</p>`+field('code','הקוד שקיבלתם','',form.code),o:[['אישור',checkCode,{main:1}],['לא קיבלתי קוד','idp']],run:enter}),
+// ---- Identification: phone number only, matched to a subscriber in the CRM. No code. ----
+idn:()=>({h:'נבדוק קודם את הקו שלכם',b:'<p>מקלידים את מספר הטלפון של הקו, ונבדוק במערכות של wecom שהקו פעיל, שאין עליו חסימה ושהחבילה מתאימה.</p>'+field('phone','מספר הטלפון של הקו','05XXXXXXXX',form.phone),o:[['בדיקת הקו',lookup,{main:1}],['לדלג על הבדיקה',pend.next]],run:enter}),
 
 // ---- The check ----
 chk:()=>({h:'בודקים את הקו שלכם',b:checkRows(Diagnosis.labels(pend.kind).map((t,i)=>[i?'wait':'run',t]))+'<div id="ckmsg"></div>',o:[],run:runChecks}),
-fnd:()=>{const f=dx.finding,o=[];
-if(f.agent){o.push(['להמשיך לנציג','help',{main:1,why:f.why}],['לסדר משהו אחר','home',{reset:1}])}
-else{if(f.action)o.push([f.action.label,null,{href:f.action.href,main:1}]);o.push([f.code==='porting'?'הניוד הסתיים, בודקים שוב':'סידרתי, בודקים שוב',recheck]);o.push(['להמשיך לנציג','help',{why:f.why}])}
+fnd:()=>{const f=dx.finding,PA=Diagnosis.PA,o=[];
+if(f.mode==='auto')o.push([f.auto.label,autoFix,{main:1}],['להמשיך לנציג','help',{why:f.why}]);
+else if(f.mode==='self')o.push(['לאזור האישי',null,{href:PA,main:1}],['סידרתי, בודקים שוב',recheck],['להמשיך לנציג','help',{why:f.why}]);
+else if(f.mode==='buy')o.push(['להמשיך לנציג','help',{main:1,why:f.why}],['לאזור האישי',null,{href:PA}],['הוספתי, בודקים שוב',recheck]);
+else if(f.mode==='wait')o.push(['הניוד הסתיים, בודקים שוב',recheck],['להמשיך לנציג','help',{why:f.why}]);
+else o.push(['להמשיך לנציג','help',{main:1,why:f.why}],['לסדר משהו אחר','home',{reset:1}]);
 return {h:f.title,b:`<p>${f.text}</p>`+checkRows(dx.checks.map(c=>[c.ok===true?'ok':c.ok===false?'bad':'skip',c.label])),o}},
 
 k1:()=>({h:'איזה טלפון יש לכם?',b:'<p>הקו תקין במערכות שלנו. נחבר את הטלפון מחדש לרשת של wecom.</p>',o:PHONES('k2')}),
@@ -140,13 +141,16 @@ help:()=>({h:'מכאן נציג ימשיך איתכם',b:'<p>פתחנו לכם �
 
 // ---- Sign-in actions ----
 function enter(m){const i=m.querySelector('input');if(!i)return;i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')m.querySelector('.opt.main').click()})}
-async function sendCode(b){form.phone=$('phone').value.replace(/\D/g,'');b.disabled=true;b.textContent='שולחים...';
-const r=await api.sendCode(form.phone,pend.kind==='signal'?'email':'sms');
-if(!r.ok){form.err='מספר הטלפון צריך להיות 10 ספרות ולהתחיל ב-05.';render();$('phone').focus();return}
-form.err='';form.code='';go('idc')}
-async function checkCode(b){form.code=$('code').value.trim();b.disabled=true;b.textContent='בודקים...';
-if(!await api.checkCode(form.code)){form.err='הקוד לא נכון. נסו שוב.';render();$('code').focus();return}
-form.err='';session={phone:form.phone};go('chk',{replace:1})}
+async function lookup(b){form.phone=$('phone').value.replace(/\D/g,'');b.disabled=true;b.textContent='מחפשים את הקו...';
+const r=await api.identify(form.phone);
+if(!r.ok){form.err=r.error==='not_found'?'לא מצאנו קו של wecom במספר הזה. בדקו את המספר ונסו שוב.':'מספר הטלפון צריך להיות 10 ספרות ולהתחיל ב-05.';render();$('phone').focus();return}
+form.err='';session={phone:form.phone,lineId:r.lineId};go('chk',{replace:1})}
+
+// Safe fix by the wizard: switches one allowed setting on, then checks the line again.
+async function autoFix(b){const f=dx.finding;b.disabled=true;b.textContent='מדליקים...';
+const r=await api.fix(f.auto.setting);
+if(!r.ok){go('help',{why:f.why+' (ההדלקה מהאשף לא הצליחה)'});return}
+if(!tried.includes(f.auto.did))tried.push(f.auto.did);go('chk',{replace:1})}
 
 // ---- Running the checks: one row at a time, then the finding or "all fine" ----
 async function runChecks(){const id=runId,lis=[...document.querySelectorAll('#ck li')];
@@ -196,7 +200,7 @@ cur=to;show()}
 function show(){runId++;render();scrollTo(0,0);document.querySelector('h1').focus()}
 async function copy(b){try{await navigator.clipboard.writeText(summary());b.textContent='הועתק'}catch(e){getSelection().selectAllChildren($('sum'));b.textContent='הסיכום מסומן, אפשר להעתיק'}}
 // Back skips the sign-in screens once the customer is signed in.
-$('back').onclick=()=>{while(session&&hist.length>1&&/^id[pc]$/.test(hist[hist.length-1].cur))hist.pop();({cur,dev,tried,reason,dx,pend,found,caseId}=hist.pop());form.err='';show()};
+$('back').onclick=()=>{while(session&&hist.length>1&&/^idn$/.test(hist[hist.length-1].cur))hist.pop();({cur,dev,tried,reason,dx,pend,found,caseId}=hist.pop());form.err='';show()};
 
 // ---- Demo bar: choose what the mock line returns ----
 (function(){const sel=$('scn'),q=new URLSearchParams(location.search).get('s');
