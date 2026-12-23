@@ -6,6 +6,8 @@
   const base = new URLSearchParams(location.search).get('api');
   if (!base || !/^https?:\/\/[^\s]+$/.test(base)) return;
   const BASE = base.replace(/\/+$/, '');
+  // Local view only: 30% larger, easier to read on a desktop screen.
+  document.documentElement.style.zoom = '1.3';
 
   // Demo test numbers on the local server. Choosing a scenario fills in its number.
   const SCENARIOS = {
@@ -47,7 +49,8 @@
     const d = {
       status: 'active', portFailed: false, has5G: true,
       usage: { data: { used: 0, total: null }, abroad: { used: 0, total: null } },
-      settings: { dataIL: true, roaming: true, simBlocked: false, deviceBlocked: false }
+      settings: { dataIL: true, roaming: true, simBlocked: false, deviceBlocked: false },
+      locks: {}
     };
     const code = r.finding && r.finding.code;
     const set = {
@@ -58,10 +61,10 @@
       line_unknown: () => { d.status = 'unknown'; },
       blocked: () => { d.settings.simBlocked = true; },
       data_off: () => { d.settings.dataIL = false; },
-      data_locked: () => { d.settings.dataIL = false; },
+      data_locked: () => { d.settings.dataIL = false; d.locks.dataIL = true; },
       data_used: () => { d.usage.data = { used: 1, total: 1 }; },
       roaming_off: () => { d.settings.roaming = false; },
-      roaming_locked: () => { d.settings.roaming = false; },
+      roaming_locked: () => { d.settings.roaming = false; d.locks.roaming = true; },
       no_abroad_pack: () => { d.usage.abroad = null; },
       no_5g: () => { d.has5G = false; }
     }[code];

@@ -11,6 +11,7 @@ const line = (over = {}) => {
   };
   if (over.settings) Object.assign(d.settings, over.settings);
   if (over.usage) Object.assign(d.usage, over.usage);
+  if (over.locks) d.locks = over.locks;
   for (const k of ['status', 'portFailed', 'has5G']) if (k in over) d[k] = over[k];
   return d;
 };
@@ -79,6 +80,8 @@ test('fix modes: only free reversible settings are fixed by the wizard', () => {
   assert.equal(mode('abroad', { settings: { roaming: false } }), 'auto');
   assert.equal(mode('signal', { settings: { simBlocked: true } }), 'agent');
   assert.equal(mode('internet', { settings: { deviceBlocked: true } }), 'agent');
+  assert.equal(mode('internet', { settings: { dataIL: false }, locks: { dataIL: true } }), 'agent');
+  assert.equal(mode('abroad', { settings: { roaming: false }, locks: { roaming: true } }), 'agent');
   assert.equal(mode('internet', { usage: { data: { used: 40, total: 40 } } }), 'buy');
   assert.equal(mode('abroad', { usage: { abroad: null } }), 'buy');
   assert.equal(mode('g5', { has5G: false }), 'buy');

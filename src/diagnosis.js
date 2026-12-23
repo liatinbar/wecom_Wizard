@@ -64,10 +64,13 @@
       case 'block':
         return { check: id, code: 'blocked', mode: 'agent', title: 'יש חסימה על הקו', text: 'הסים או המכשיר חסומים. מטעמי אבטחה אי אפשר לשחרר חסימה מכאן. נציג יאמת את הזהות שלכם וישחרר אותה.', why: 'הסים או המכשיר חסומים' };
       case 'dataIL':
+        // Turned off on purpose (kosher line, parental block, the customer's own request): never switched on from here.
+        if (d.locks && d.locks.dataIL) return { check: id, code: 'data_locked', mode: 'agent', title: 'הגלישה בארץ חסומה בקו', text: 'הגלישה בארץ נחסמה בקו בכוונה, למשל בקו כשר, בחסימת הורים או לבקשתכם. אי אפשר לפתוח אותה מכאן. נציג יבדוק את זה איתכם.', why: 'הגלישה בארץ חסומה בקו' };
         return { check: id, code: 'data_off', mode: 'auto', title: 'הגלישה בארץ כבויה בקו', text: 'האינטרנט לא עובד כי הגלישה בארץ כבויה בהגדרות הקו. אפשר להדליק אותה מכאן, עכשיו.', auto: { label: 'להדליק את הגלישה בארץ', setting: 'dataIL', did: 'הדלקת גלישה בארץ (בוצע באשף)' }, why: 'הגלישה בארץ כבויה בקו' };
       case 'data':
         return { check: id, code: 'data_used', mode: 'buy', title: 'חבילת הגלישה נוצלה', text: 'ניצלתם את כל הגלישה בחבילה החודשית. הוספת גלישה כרוכה בתשלום, ולכן היא נעשית מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'הוספת גלישה', why: 'חבילת הגלישה נוצלה' };
       case 'roaming':
+        if (d.locks && d.locks.roaming) return { check: id, code: 'roaming_locked', mode: 'agent', title: 'הנדידה בחו״ל חסומה בקו', text: 'הנדידה נחסמה בקו בכוונה, למשל לבקשתכם. אי אפשר לפתוח אותה מכאן. נציג יבדוק את זה איתכם.', why: 'הנדידה בחו״ל חסומה בקו' };
         return { check: id, code: 'roaming_off', mode: 'auto', title: 'הנדידה בחו״ל כבויה בקו', text: 'בחו״ל הטלפון עובד רק כשהנדידה פתוחה. אפשר להדליק אותה מכאן, עכשיו.', auto: { label: 'להדליק את הנדידה', setting: 'roaming', did: 'הדלקת נדידה (בוצע באשף)' }, why: 'הנדידה בחו״ל כבויה בקו' };
       case 'abroad':
         return { check: id, code: 'no_abroad_pack', mode: 'buy', title: 'אין חבילת חו״ל פעילה', text: 'לא מצאנו בקו חבילת חו״ל פעילה. חבילת wefly כרוכה בתשלום, ולכן היא נרכשת מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'רכישת חבילת חו״ל', why: 'אין חבילת חו״ל פעילה' };
