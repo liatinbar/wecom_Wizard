@@ -70,6 +70,8 @@
       case 'data':
         return { check: id, code: 'data_used', mode: 'buy', title: 'חבילת הגלישה נוצלה', text: 'ניצלתם את כל הגלישה בחבילה החודשית. הוספת גלישה כרוכה בתשלום, ולכן היא נעשית מול נציג או באזור האישי: <b>חבילות ותוספות</b>.', fixDid: 'הוספת גלישה', why: 'חבילת הגלישה נוצלה' };
       case 'roaming':
+        // Roaming off and no abroad pack: switching roaming on alone would not help, so the pack comes first.
+        if (!d.usage || !d.usage.abroad) return { ...finding('abroad', d), check: id };
         if (d.locks && d.locks.roaming) return { check: id, code: 'roaming_locked', mode: 'agent', title: 'הנדידה בחו״ל חסומה בקו', text: 'הנדידה נחסמה בקו בכוונה, למשל לבקשתכם. אי אפשר לפתוח אותה מכאן. נציג יבדוק את זה איתכם.', why: 'הנדידה בחו״ל חסומה בקו' };
         return { check: id, code: 'roaming_off', mode: 'auto', title: 'הנדידה בחו״ל כבויה בקו', text: 'בחו״ל הטלפון עובד רק כשהנדידה פתוחה. אפשר להדליק אותה מכאן, עכשיו.', auto: { label: 'להדליק את הנדידה', setting: 'roaming', did: 'הדלקת נדידה (בוצע באשף)' }, why: 'הנדידה בחו״ל כבויה בקו' };
       case 'abroad':

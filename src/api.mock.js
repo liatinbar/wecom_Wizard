@@ -29,7 +29,10 @@
     deviceBlocked:{ label: 'מכשיר חסום', fix: 'block', set: d => { d.settings.deviceBlocked = true; } },
     roamingOff:   { label: 'נדידה כבויה', fix: 'roaming', set: d => { d.settings.roaming = false; } },
     noAbroad:     { label: 'אין חבילת חו״ל', fix: 'abroad', set: d => { d.usage.abroad = null; } },
-    no5g:         { label: 'חבילה בלי 5G', fix: 'g5', set: d => { d.has5G = false; } }
+    no5g:         { label: 'חבילה בלי 5G', fix: 'g5', set: d => { d.has5G = false; } },
+    // Turned off on purpose (kosher line, parental block, the customer's request): the wizard never switches it on.
+    dataLocked:   { label: 'גלישה כבויה בכוונה (לא מתקנים)', set: d => { d.settings.dataIL = false; d.locks = { dataIL: true }; } },
+    roamingNoPack:{ label: 'נדידה כבויה ואין חבילה', fix: 'roaming', set: d => { d.settings.roaming = false; d.usage.abroad = null; } }
   };
 
   const fixed = new Set();
