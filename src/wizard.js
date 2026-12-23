@@ -68,6 +68,7 @@ let pend=null;      // the check in progress: {kind,next}
 let dx=null;        // the last diagnosis: Diagnosis.diagnose()
 let found=[];       // every finding on the way: {title,resolved}
 let caseId='';
+let sms=false;      // an SMS about a fix was sent to the line
 let form={phone:'',err:''};
 let runId=0;
 const $=id=>document.getElementById(id);
@@ -82,6 +83,9 @@ return `<div class="field"><label for="${id}">${label}</label><input id="${id}" 
 function checkRows(cls){return `<ul class="checks" id="ck">${cls.map(([c,t])=>`<li class="${c}">${t}</li>`).join('')}</ul>`}
 
 // The diagnosis card: what was checked, what was found, what was done, and the outcome.
+// Shown after a fix: why the line gets an SMS.
+const SMSNOTE='<div class="note">שלחנו הודעת SMS למספר הקו על השינוי. כך בעל הקו יודע מה השתנה, ויכול לבטל אם זה לא הוא.</div>';
+
 function dxCard(end){
 const rows=dx?dx.checks.map(c=>[c.ok===true?'ok':c.ok===false?'bad':'skip',c.label]):[];
 return `<div class="dx"><h2>הדיאגנוזה</h2>`+
@@ -89,6 +93,7 @@ return `<div class="dx"><h2>הדיאגנוזה</h2>`+
 (dx?checkRows(rows).replace(' id="ck"',''):'<p>לא בוצעה בדיקה בקו.</p>')+
 `<p><b>ממצא:</b> ${findText()}</p>`+
 (tried.length?`<p><b>מה כבר נעשה:</b> ${tried.join(', ')}</p>`:'')+
+(sms?'<p><b>הודעה לקו:</b> שלחנו SMS למספר הקו עם עדכון על השינוי</p>':'')+
 `<p><b>תוצאה:</b> ${end==='help'?'עובר לנציג עם הבדיקות שכבר בוצעו':'התקלה נפתרה'}</p></div>`}
 
 function findText(){
@@ -150,7 +155,7 @@ form.err='';session={phone:form.phone,lineId:r.lineId};go('chk',{replace:1})}
 async function autoFix(b){const f=dx.finding;b.disabled=true;b.textContent='מדליקים...';
 const r=await api.fix(f.auto.setting);
 if(!r.ok){go('help',{why:f.why+' (ההדלקה מהאשף לא הצליחה)'});return}
-if(!tried.includes(f.auto.did))tried.push(f.auto.did);go('chk',{replace:1})}
+if(!tried.includes(f.auto.did))tried.push(f.auto.did);if(r.sms)sms=true;go('chk',{replace:1})}
 
 // ---- Running the checks: one row at a time, then the finding or "all fine" ----
 async function runChecks(){const id=runId,lis=[...document.querySelectorAll('#ck li')];
@@ -162,7 +167,7 @@ dx=r;
 if(r.finding){if(!found.some(f=>f.title===r.finding.title))found.push({title:r.finding.title,resolved:false});await wait(600);if(id===runId)go('fnd',{replace:1});return}
 found.forEach(f=>f.resolved=true);
 const next=r.flags.alreadyActive?'e6':pend.next;
-$('ckmsg').innerHTML='<div class="note">הקו תקין במערכות שלנו. ממשיכים לבדיקות בטלפון.</div>';
+$('ckmsg').innerHTML='<div class="note">הקו תקין במערכות שלנו. ממשיכים לבדיקות בטלפון.</div>'+(sms?SMSNOTE:'');
 addOpts($('main'),[['ממשיכים',next,{main:1,replace:1}]]);$('main').querySelector('.opt.main').focus()}
 
 function recheck(){const f=dx.finding;if(f.fixDid&&!tried.includes(f.fixDid))tried.push(f.fixDid);api.resolve(f.check);go('chk',{replace:1})}
@@ -177,7 +182,7 @@ if(x.i){b.classList.add('rich');b.innerHTML=`<svg viewBox="0 0 24 24" fill="none
 box.append(b)}}
 
 function summary(){const a=[];if(caseId)a.push('מספר פנייה: '+caseId);if(reason)a.push('תיאור תקלה: '+reason);
-if(dev)a.push('סוג מכשיר: '+(DEV[dev]||'Android'));if(tried.length)a.push('מה כבר ניסיתי: '+tried.join(', '));
+if(dev)a.push('סוג מכשיר: '+(DEV[dev]||'Android'));if(tried.length)a.push('מה כבר ניסיתי: '+tried.join(', '));if(sms)a.push('נשלח SMS לקו על השינוי');
 if(dx)a.push('בדיקות בקו: '+dx.checks.filter(c=>c.run).map(c=>(c.ok?'✓ ':'✗ ')+c.label).join(' | '));
 a.push('ממצא: '+findText());return a.join('\n')}
 
@@ -191,16 +196,16 @@ $('back').hidden=!hist.length;
 if(s.run)s.run(m)}
 
 function go(to,x={}){
-if(!x.replace)hist.push({cur,dev,tried:[...tried],reason,dx,pend,found:found.map(f=>({...f})),caseId});
-if(x.reset){dev=null;tried=[];reason='';hist=[];dx=null;pend=null;found=[];caseId='';topic=''}
+if(!x.replace)hist.push({cur,dev,tried:[...tried],reason,dx,pend,found:found.map(f=>({...f})),caseId,sms});
+if(x.reset){dev=null;tried=[];reason='';hist=[];dx=null;pend=null;found=[];caseId='';topic='';sms=false}
 if(x.topic)topic=x.topic;if(x.pend)pend=x.pend;if(x.dev)dev=x.dev;if(x.did&&!tried.includes(x.did))tried.push(x.did);if(x.why)reason=x.why;
-if(to==='help')caseId=api.openCase({topic,reason,device:dev,tried:[...tried],checks:dx?dx.checks:null,finding:findText()});
+if(to==='help')caseId=api.openCase({topic,reason,device:dev,tried:[...tried],checks:dx?dx.checks:null,finding:findText(),sms});
 cur=to;show()}
 
 function show(){runId++;render();scrollTo(0,0);document.querySelector('h1').focus()}
 async function copy(b){try{await navigator.clipboard.writeText(summary());b.textContent='הועתק'}catch(e){getSelection().selectAllChildren($('sum'));b.textContent='הסיכום מסומן, אפשר להעתיק'}}
 // Back skips the sign-in screens once the customer is signed in.
-$('back').onclick=()=>{while(session&&hist.length>1&&/^idn$/.test(hist[hist.length-1].cur))hist.pop();({cur,dev,tried,reason,dx,pend,found,caseId}=hist.pop());form.err='';show()};
+$('back').onclick=()=>{while(session&&hist.length>1&&/^idn$/.test(hist[hist.length-1].cur))hist.pop();({cur,dev,tried,reason,dx,pend,found,caseId,sms}=hist.pop());form.err='';show()};
 
 // ---- Demo bar: choose what the mock line returns ----
 (function(){const sel=$('scn'),q=new URLSearchParams(location.search).get('s');

@@ -10,7 +10,7 @@ Every field below already exists on the personal area's `Line` schema, so the se
 | --- | --- | --- |
 | `identify(number)` | `POST /wizard/lookup` { phone } → { lineId } | **New**: matches the phone number to a subscriber in the CRM |
 | `diagnostics()` | `GET /wizard/lines/{lineId}/diagnostics` | **New**: a subset of `GET /area/account` |
-| `fix(setting)` | `POST /wizard/lines/{lineId}/fix` { setting } | **New**: like `saveSetting`, limited to switching `dataIL` or `roaming` on |
+| `fix(setting)` | `POST /wizard/lines/{lineId}/fix` { setting } → { ok, sms } | **New**: like `saveSetting`, limited to switching `dataIL` or `roaming` on. Sends an SMS to the line after the change |
 | `openCase(record)` | `POST /contact` with the diagnosis attached | Yes: `sendContact`, plus a `diagnosis` field |
 | `resolve(check)` | none | Demo only |
 
@@ -67,6 +67,7 @@ The customer is identified by phone number only. Anyone who types someone else's
 - **Lookup** answers only "found" with an opaque `lineId` that expires after a few minutes. It never returns a name or account details.
 - **Diagnostics** returns pass or fail fields only. Usage figures are not shown on screen.
 - **Fix** accepts only `dataIL` or `roaming`, and only switching them on. Free and reversible. Anything that costs money or touches a block (unblock SIM or device, buy data, wefly pack, 5G upgrade) is refused and goes to an agent or to the personal area, which has its own verified sign-in.
+- **SMS to the line after every fix.** The server sends it, not the browser, to the number of the line that changed. Text: "הגלישה בארץ הודלקה דרך אשף הבדיקות באתר wecom. לא אתם? התקשרו למוקד." (and the same for roaming). Why: with no code, the person at the screen may not own the line. The SMS tells the real owner what changed and how to undo it, deters changes to other people's lines, and leaves a record for the agent if the customer calls. It reports a change after it happens, it does not prevent it, so it is enough only for free, reversible fixes.
 - **Rate limits** per phone number and per IP on all three calls, plus bot protection on lookup.
 - **Audit log** of each lookup, check and fix, without personal details.
 

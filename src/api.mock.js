@@ -32,6 +32,12 @@
   };
 
   const fixed = new Set();
+
+  // The SMS sent to the line after a fix. Demo: kept in localStorage 'wizard:lastSms' instead of being sent.
+  const SMS_TEXT = {
+    dataIL: 'הגלישה בארץ הודלקה דרך אשף הבדיקות באתר wecom. לא אתם? התקשרו למוקד.',
+    roaming: 'הנדידה בחו"ל הודלקה דרך אשף הבדיקות באתר wecom. לא אתם? התקשרו למוקד.'
+  };
   let phone = '';
 
   const api = {
@@ -59,12 +65,16 @@
     },
 
     // Safe fix done by the wizard itself. Only these settings, only switching them on.
-    // Real server: POST /wizard/lines/{lineId}/fix { setting }.
+    // After every fix the server sends an SMS to the line itself, so the real owner of the line
+    // learns about the change and can undo it (there is no code, so the person at the screen may not be the owner).
+    // Real server: POST /wizard/lines/{lineId}/fix { setting } -> { ok, sms }.
     async fix(setting) {
       await wait(700);
       if (!['dataIL', 'roaming'].includes(setting)) return { ok: false, error: 'not_allowed' };
       fixed.add(setting);
-      return { ok: true };
+      const text = SMS_TEXT[setting];
+      try { localStorage.setItem('wizard:lastSms', JSON.stringify({ phoneEnd: phone.slice(-3), text, at: new Date().toISOString() })); } catch (e) {}
+      return { ok: true, sms: true };
     },
 
     // Demo only: the customer fixed the problem in the personal area, so the next check passes.
