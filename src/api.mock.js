@@ -26,6 +26,7 @@
     portFailed:   { label: 'ניוד נכשל', set: d => { d.status = 'porting'; d.portFailed = true; } },
     disconnected: { label: 'קו מנותק', set: d => { d.status = 'disconnected'; } },
     simBlocked:   { label: 'סים חסום', fix: 'block', set: d => { d.settings.simBlocked = true; } },
+    deviceBlocked:{ label: 'מכשיר חסום', fix: 'block', set: d => { d.settings.deviceBlocked = true; } },
     roamingOff:   { label: 'נדידה כבויה', fix: 'roaming', set: d => { d.settings.roaming = false; } },
     noAbroad:     { label: 'אין חבילת חו״ל', fix: 'abroad', set: d => { d.usage.abroad = null; } },
     no5g:         { label: 'חבילה בלי 5G', fix: 'g5', set: d => { d.has5G = false; } }

@@ -78,6 +78,7 @@ test('fix modes: only free reversible settings are fixed by the wizard', () => {
   const mode = (kind, over) => diagnose(kind, line(over)).finding.mode;
   assert.equal(mode('abroad', { settings: { roaming: false } }), 'auto');
   assert.equal(mode('signal', { settings: { simBlocked: true } }), 'agent');
+  assert.equal(mode('internet', { settings: { deviceBlocked: true } }), 'agent');
   assert.equal(mode('internet', { usage: { data: { used: 40, total: 40 } } }), 'buy');
   assert.equal(mode('abroad', { usage: { abroad: null } }), 'buy');
   assert.equal(mode('g5', { has5G: false }), 'buy');
