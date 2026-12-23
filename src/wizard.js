@@ -159,7 +159,7 @@ if(!tried.includes(f.auto.did))tried.push(f.auto.did);if(r.sms)sms=true;go('chk'
 
 // ---- Running the checks: one row at a time, then the finding or "all fine" ----
 async function runChecks(){const id=runId,lis=[...document.querySelectorAll('#ck li')];
-const d=await api.diagnostics();if(id!==runId)return;
+const d=await api.diagnostics(pend.kind);if(id!==runId)return;
 const r=Diagnosis.diagnose(pend.kind,d);
 for(let i=0;i<r.checks.length;i++){const c=r.checks[i];if(i)lis[i].className='run';await wait(400);if(id!==runId)return;
 lis[i].className=c.ok===true?'ok':c.ok===false?'bad':'skip';if(c.ok===false){for(const l of lis.slice(i+1))l.className='skip';break}}
@@ -199,7 +199,8 @@ function go(to,x={}){
 if(!x.replace)hist.push({cur,dev,tried:[...tried],reason,dx,pend,found:found.map(f=>({...f})),caseId,sms});
 if(x.reset){dev=null;tried=[];reason='';hist=[];dx=null;pend=null;found=[];caseId='';topic='';sms=false}
 if(x.topic)topic=x.topic;if(x.pend)pend=x.pend;if(x.dev)dev=x.dev;if(x.did&&!tried.includes(x.did))tried.push(x.did);if(x.why)reason=x.why;
-if(to==='help')caseId=api.openCase({topic,reason,device:dev,tried:[...tried],checks:dx?dx.checks:null,finding:findText(),sms});
+if(to==='help'){const c=api.openCase({topic,reason,device:dev,tried:[...tried],checks:dx?dx.checks:null,finding:findText(),sms});
+if(c&&c.then){caseId='';c.then(id=>{caseId=id;if(cur==='help'&&id)render()})}else caseId=c}
 cur=to;show()}
 
 function show(){runId++;render();scrollTo(0,0);document.querySelector('h1').focus()}
@@ -211,6 +212,7 @@ $('back').onclick=()=>{while(session&&hist.length>1&&/^idn$/.test(hist[hist.leng
 (function(){const sel=$('scn'),q=new URLSearchParams(location.search).get('s');
 for(const [k,v] of Object.entries(api.SCENARIOS)){const o=document.createElement('option');o.value=k;o.textContent=v.label;sel.append(o)}
 let start=q||'ok';try{start=q||localStorage.getItem('wizard:scenario')||'ok'}catch(e){}
+if(api.live){start=q||'ok';const h=document.querySelector('.demo-hint');if(h)h.innerHTML='מחובר לשרת. מספרי בדיקה: <b dir="ltr">0520000001</b> עד <b dir="ltr">0520000014</b>'}
 api.setScenario(start);sel.value=api.scenario;
 sel.onchange=()=>{api.setScenario(sel.value);try{localStorage.setItem('wizard:scenario',sel.value)}catch(e){}}})();
 
